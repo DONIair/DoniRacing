@@ -107,6 +107,7 @@
 
 		const mat=(color,roughness=.8,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 		const grassMat=mat(0x526d3e), asphaltMat=mat(0x34383a,.96), lineMat=mat(0xe9e8d7), railMat=mat(0x9da6a6,.35,.72);
+		const sandMat=mat(0xd8c18d,.98),shallowWaterMat=mat(0x57b8bd,.62,.06),oceanMat=mat(0x176887,.48,.12);
 		const ground=new THREE.Mesh(new THREE.PlaneGeometry(3000,3000),grassMat); ground.rotation.x=-Math.PI/2; ground.position.y=-.12; ground.receiveShadow=true; scene.add(ground);
 		const ROAD=16,STEPS=2400,TAU=Math.PI*2,TRACK_SCALE=12;
 		const circuits={
@@ -163,6 +164,16 @@
 			geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
 			geometry.setIndex(indices);geometry.computeVertexNormals();return geometry;
 		}
+		function surfaceRibbon(samples,innerOffset,outerOffset,y,material){
+			const positions=[],indices=[];
+			for(const sample of samples){
+				const inner=innerOffset(sample),outer=outerOffset(sample);
+				for(const offset of [inner,outer])positions.push(sample.x+sample.nx*offset,y,sample.z+sample.nz*offset);
+			}
+			for(let i=0;i<samples.length-1;i++){const a=i*2,b=a+1,c=a+2,d=a+3;indices.push(a,c,b,b,c,d)}
+			const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setIndex(indices);geometry.computeVertexNormals();
+			const surface=new THREE.Mesh(geometry,material);surface.receiveShadow=true;trackGroup.add(surface);return surface;
+		}
 		function rebuildTrack(trackId){
 			const definition=circuits[trackId];
 			if(!definition)throw new Error(`Unbekannte Rennstrecke: ${trackId}`);
@@ -186,14 +197,36 @@
 			const start=new THREE.Group();
 			for(let i=0;i<12;i++){const tile=new THREE.Mesh(new THREE.BoxGeometry(1.32,.035,.68),startMats[(i+Math.floor(i/2))%2]);tile.position.set(-5.4+i*.98,.045,0);start.add(tile)}
 			start.rotation.y=trackAngleAt(0);start.position.copy(centerAt(0));trackGroup.add(start);
+			let coastEndT=0;
+			if(trackId==='coast'){
+				const endIndex=trackSamples.findIndex((sample,index)=>index>0&&sample.x>660);
+				coastEndT=trackSamples[endIndex<0?trackSamples.length-1:endIndex].t;
+				const coast=trackSamples.slice(0,endIndex<0?trackSamples.length:endIndex+1).map(sample=>({...sample,fade:Math.max(0,Math.min(1,(660-sample.x)/240))}));
+				const beachEdge=sample=>ROAD/2+2+70*sample.fade;
+				const shallowEdge=sample=>beachEdge(sample)+18*sample.fade;
+				surfaceRibbon(coast,()=>ROAD/2+2,beachEdge,-.075,sandMat);
+				surfaceRibbon(coast,beachEdge,shallowEdge,-.07,shallowWaterMat);
+				surfaceRibbon(coast,shallowEdge,sample=>shallowEdge(sample)+1100*sample.fade,-.08,oceanMat);
+			}
 			let seed=9317+Object.keys(circuits).indexOf(trackId)*7919;
 			const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
-			for(let i=0;i<360;i++){
-				const t=rand()*TAU,c=centerAt(t),n=normalAt(t),side=rand()<.5?-1:1,offset=ROAD/2+12+rand()*65;
+			const treeCount=trackId==='forest'?1400:360,treeTrunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(.16,.26,1,7),trunkMat,treeCount),treeCrowns=leafMats.map(material=>new THREE.InstancedMesh(new THREE.ConeGeometry(1,1,7),material,treeCount));
+			treeTrunk.count=0;treeTrunk.receiveShadow=true;trackGroup.add(treeTrunk);
+			for(const crowns of treeCrowns){crowns.count=0;crowns.castShadow=true;trackGroup.add(crowns)}
+			const treeTransform=new THREE.Object3D(),crownCounts=[0,0,0];
+			let trunkCount=0;
+			for(let i=0;i<treeCount;i++){
+				const t=rand()*TAU,c=centerAt(t),n=normalAt(t),side=rand()<.5?-1:1;
+				if(trackId==='coast'&&t<coastEndT&&side>0)continue;
+				const forest=trackId==='forest',offset=ROAD/2+(forest?10:12)+rand()*(forest?44:65);
 				const x=c.x+n.x*side*offset,z=c.z+n.z*side*offset;if(trackProjection(x,z).distance<ROAD/2+7)continue;
-				const h=2.4+rand()*3.2,tree=new THREE.Group(),trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16,.26,h*.48,7),trunkMat),crown=new THREE.Mesh(new THREE.ConeGeometry(1.05+rand()*.45,h*.78,7),leafMats[i%3]);
-				trunk.position.y=h*.24;crown.position.y=h*.75;crown.castShadow=true;tree.add(trunk,crown);tree.position.set(x,0,z);tree.scale.setScalar(.78+rand()*.62);trackGroup.add(tree);
+				const h=2.4+rand()*3.2,scale=.78+rand()*.62,crownRadius=1.05+rand()*.45;
+				treeTransform.position.set(x,h*.24*scale,z);treeTransform.scale.set(scale,h*.48*scale,scale);treeTransform.updateMatrix();treeTrunk.setMatrixAt(trunkCount++,treeTransform.matrix);
+				const crownIndex=i%3;treeTransform.position.y=h*.75*scale;treeTransform.scale.set(crownRadius*scale,h*.78*scale,crownRadius*scale);treeTransform.updateMatrix();
+				treeCrowns[crownIndex].setMatrixAt(crownCounts[crownIndex]++,treeTransform.matrix);
 			}
+			treeTrunk.count=trunkCount;treeTrunk.instanceMatrix.needsUpdate=true;
+			for(let i=0;i<treeCrowns.length;i++){treeCrowns[i].count=crownCounts[i];treeCrowns[i].instanceMatrix.needsUpdate=true}
 		}
 		rebuildTrack(activeTrackId);
 
