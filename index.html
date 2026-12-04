@@ -200,7 +200,7 @@
 		// Open-wheel chassis with exposed slicks, a driver cockpit and aerodynamic wings.
 		const car=new THREE.Group(); scene.add(car);
 		const paint=new THREE.MeshPhysicalMaterial({color:0x116fe0,metalness:.72,roughness:.2,clearcoat:1,clearcoatRoughness:.1,side:THREE.DoubleSide});
-		const dark=mat(0x101719,.18,.18),rubber=mat(0x17191a,.92),chrome=mat(0xb9c4c6,.2,.85),visor=new THREE.MeshPhysicalMaterial({color:0x14232b,metalness:.55,roughness:.12,clearcoat:1}),helmetMat=mat(0xffc928,.3,.15),accent=mat(0xe8f1f4,.32,.2);
+		const dark=mat(0x101719,.18,.18),rubber=mat(0x17191a,.92),chrome=mat(0xb9c4c6,.2,.85),visor=new THREE.MeshPhysicalMaterial({color:0x14232b,metalness:.55,roughness:.12,clearcoat:1}),helmetMat=mat(0xffc928,.3,.15),accent=mat(0xe8f1f4,.32,.2),tireMark=mat(0xffc928,.5,.1);
 		function poly(points,material){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(points.flat(),3));g.setIndex([0,1,2,0,2,3]);g.computeVertexNormals();const m=new THREE.Mesh(g,material);m.castShadow=true;m.receiveShadow=true;car.add(m);return m}
 		const stations=[
 			[-2.52,.13,.34,.47],[-2.29,.22,.41,.54],[-1.92,.34,.47,.62],[-1.45,.49,.51,.70],
@@ -234,10 +234,21 @@
 			geometry.rotateX(Math.PI/2);
 			const blade=new THREE.Mesh(geometry,material);blade.position.set(...position);blade.castShadow=true;blade.receiveShadow=true;car.add(blade);return blade;
 		}
+		function aeroEndplate(x,z,bottom,top,chord){
+			const shape=new THREE.Shape();
+			shape.moveTo(-chord*.5,bottom);shape.lineTo(chord*.5,bottom);shape.lineTo(chord*.46,top-.12);
+			shape.quadraticCurveTo(chord*.44,top,chord*.3,top);shape.lineTo(-chord*.27,top);
+			shape.quadraticCurveTo(-chord*.5,top,-chord*.5,top-.17);shape.closePath();
+			const geometry=new THREE.ExtrudeGeometry(shape,{depth:.055,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.018,bevelThickness:.018});
+			geometry.rotateY(Math.sign(x)*Math.PI/2);
+			const plate=new THREE.Mesh(geometry,dark);plate.position.set(x,0,z);plate.castShadow=true;plate.receiveShadow=true;car.add(plate);return plate;
+		}
 		const podGeometry=new THREE.SphereGeometry(1,24,16);
 		for(const s of [-1,1]){
 			const pod=new THREE.Mesh(podGeometry,paint);pod.scale.set(.39,.27,.68);pod.position.set(s*.59,.58,.55);pod.castShadow=true;pod.receiveShadow=true;car.add(pod);
-			const inlet=new THREE.Mesh(new THREE.SphereGeometry(1,16,10),dark);inlet.scale.set(.16,.075,.29);inlet.position.set(s*.62,.78,.62);car.add(inlet);
+			const inletFrame=new THREE.Mesh(new THREE.TorusGeometry(.145,.022,10,28),accent);inletFrame.rotation.y=Math.PI/2;inletFrame.position.set(s*.963,.66,.58);car.add(inletFrame);
+			const inlet=new THREE.Mesh(new THREE.SphereGeometry(1,16,10),dark);inlet.scale.set(.035,.105,.15);inlet.position.set(s*.975,.66,.58);car.add(inlet);
+			const podStripe=new THREE.Mesh(new THREE.SphereGeometry(1,16,10),accent);podStripe.scale.set(.024,.025,.42);podStripe.position.set(s*.94,.47,.59);car.add(podStripe);
 			barBetween([s*.78,.43,-1.36],[s*1.2,.51,-1.36],.035,dark);
 			barBetween([s*.77,.43,1.35],[s*1.2,.51,1.35],.035,dark);
 		}
@@ -257,6 +268,8 @@
 				const wheelAxis=new THREE.Group();steeringPivot.add(wheelAxis);wheels.push({wheelAxis,steeringPivot,front:z<0});
 				const tireGeometry=new THREE.TorusGeometry(.4,.19,16,36);tireGeometry.rotateY(Math.PI/2);
 				const tire=new THREE.Mesh(tireGeometry,rubber);tire.castShadow=true;tire.receiveShadow=true;wheelAxis.add(tire);
+				const tireStripeGeometry=new THREE.TorusGeometry(.52,.012,6,36);tireStripeGeometry.rotateY(Math.PI/2);
+				const tireStripe=new THREE.Mesh(tireStripeGeometry,tireMark);tireStripe.position.x=s*.185;wheelAxis.add(tireStripe);
 				const sidewallGeometry=new THREE.CylinderGeometry(.39,.39,.32,32);sidewallGeometry.rotateZ(Math.PI/2);
 				wheelAxis.add(new THREE.Mesh(sidewallGeometry,rubber));
 				const rimGeometry=new THREE.CylinderGeometry(.275,.275,.34,32);rimGeometry.rotateZ(Math.PI/2);
@@ -267,16 +280,21 @@
 			}
 		}
 		for(const s of [-1,1]){
-			const endplate=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),dark);endplate.scale.set(.055,.2,.31);endplate.position.set(s*1.42,.37,-2.53);car.add(endplate);
+			aeroEndplate(s*1.52,-2.56,.31,.83,.62);
+			aeroEndplate(s*1.22,1.96,1.34,1.91,.48);
+			barBetween([s*.22,.52,-1.82],[s*.22,.39,-2.53],.035,chrome);
 			barBetween([s*.24,.49,-1.76],[s*1.16,.55,-1.36],.035,chrome);
 			barBetween([s*.22,.47,-1.05],[s*1.16,.55,-1.36],.035,dark);
 			barBetween([s*.26,.48,1.02],[s*1.16,.55,1.35],.04,chrome);
 			barBetween([s*.25,.47,1.69],[s*1.16,.55,1.35],.04,dark);
-			const wingPost=new THREE.Mesh(new THREE.SphereGeometry(.075,14,10),dark);wingPost.scale.set(.65,3,.65);wingPost.position.set(s*.42,1.04,1.9);car.add(wingPost);
+			barBetween([s*.38,.77,1.83],[s*.38,1.39,1.94],.055,dark);
+			barBetween([s*.38,1.48,1.96],[s*.38,1.65,1.96],.04,chrome);
 		}
-		wingBlade(3.1,.62,.09,[0,.45,-2.56],dark);
-		wingBlade(1.88,.43,.085,[0,1.43,1.96],paint);
-		wingBlade(1.48,.35,.07,[0,1.77,1.99],dark);
+		wingBlade(3.1,.58,.09,[0,.39,-2.57],dark);
+		wingBlade(2.82,.3,.075,[0,.55,-2.54],paint);
+		wingBlade(2.5,.22,.065,[0,.68,-2.52],dark);
+		wingBlade(2.52,.42,.085,[0,1.43,1.96],paint);
+		wingBlade(2.24,.3,.075,[0,1.75,1.98],dark);
 		const diffuser=new THREE.Mesh(new THREE.SphereGeometry(1,20,12),dark);diffuser.scale.set(.58,.095,.24);diffuser.position.set(0,.37,2.07);car.add(diffuser);
 
 		let initialGrid=gridPosition();
