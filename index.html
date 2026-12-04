@@ -199,9 +199,10 @@
 			start.rotation.y=trackAngleAt(0);start.position.copy(centerAt(0));trackGroup.add(start);
 			let coastEndT=0;
 			if(trackId==='coast'){
-				const endIndex=trackSamples.findIndex((sample,index)=>index>0&&sample.x>660);
-				coastEndT=trackSamples[endIndex<0?trackSamples.length-1:endIndex].t;
-				const coast=trackSamples.slice(0,endIndex<0?trackSamples.length:endIndex+1).map(sample=>({...sample,fade:Math.max(0,Math.min(1,(660-sample.x)/240))}));
+				const coastFadeStart=.24,coastFadeEnd=.48;
+				coastEndT=.52;
+				const smoothstep=(start,end,value)=>{const x=Math.max(0,Math.min(1,(value-start)/(end-start)));return x*x*(3-2*x)};
+				const coast=trackSamples.filter(sample=>sample.t<=coastEndT).map(sample=>({...sample,fade:1-smoothstep(coastFadeStart,coastFadeEnd,sample.t)}));
 				const beachEdge=sample=>ROAD/2+2+70*sample.fade;
 				const shallowEdge=sample=>beachEdge(sample)+18*sample.fade;
 				surfaceRibbon(coast,()=>ROAD/2+2,beachEdge,-.075,sandMat);
@@ -210,20 +211,31 @@
 			}
 			let seed=9317+Object.keys(circuits).indexOf(trackId)*7919;
 			const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
-			const treeCount=trackId==='forest'?1400:360,treeTrunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(.16,.26,1,7),trunkMat,treeCount),treeCrowns=leafMats.map(material=>new THREE.InstancedMesh(new THREE.ConeGeometry(1,1,7),material,treeCount));
+			const forest=trackId==='forest',forestRows=7,forestSteps=forest?Math.ceil(circuit.getLength()/8):0;
+			const treeCount=forest?forestSteps*forestRows*2:360,treeTrunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(.16,.26,1,7),trunkMat,treeCount),treeCrowns=leafMats.map(material=>new THREE.InstancedMesh(new THREE.ConeGeometry(1,1,7),material,treeCount));
 			treeTrunk.count=0;treeTrunk.receiveShadow=true;trackGroup.add(treeTrunk);
 			for(const crowns of treeCrowns){crowns.count=0;crowns.castShadow=true;trackGroup.add(crowns)}
 			const treeTransform=new THREE.Object3D(),crownCounts=[0,0,0];
 			let trunkCount=0;
-			for(let i=0;i<treeCount;i++){
-				const t=rand()*TAU,c=centerAt(t),n=normalAt(t),side=rand()<.5?-1:1;
-				if(trackId==='coast'&&t<coastEndT&&side>0)continue;
-				const forest=trackId==='forest',offset=ROAD/2+(forest?10:12)+rand()*(forest?44:65);
-				const x=c.x+n.x*side*offset,z=c.z+n.z*side*offset;if(trackProjection(x,z).distance<ROAD/2+7)continue;
-				const h=2.4+rand()*3.2,scale=.78+rand()*.62,crownRadius=1.05+rand()*.45;
+			function placeTree(t,side,index,isForest){
+				const c=centerAt(t),n=normalAt(t),offset=ROAD/2+(isForest?8+Math.floor(index/forestSteps)*6.5:12)+rand()*(isForest?1.8:65);
+				const x=c.x+n.x*side*offset,z=c.z+n.z*side*offset;if(trackProjection(x,z).distance<ROAD/2+7)return;
+				const h=isForest?4+rand()*5:2.4+rand()*3.2,scale=isForest?.9+rand()*.65:.78+rand()*.62,crownRadius=isForest?1.55+rand()*.6:1.05+rand()*.45;
 				treeTransform.position.set(x,h*.24*scale,z);treeTransform.scale.set(scale,h*.48*scale,scale);treeTransform.updateMatrix();treeTrunk.setMatrixAt(trunkCount++,treeTransform.matrix);
-				const crownIndex=i%3;treeTransform.position.y=h*.75*scale;treeTransform.scale.set(crownRadius*scale,h*.78*scale,crownRadius*scale);treeTransform.updateMatrix();
+				const crownIndex=index%3;treeTransform.position.y=h*.75*scale;treeTransform.scale.set(crownRadius*scale,h*.82*scale,crownRadius*scale);treeTransform.updateMatrix();
 				treeCrowns[crownIndex].setMatrixAt(crownCounts[crownIndex]++,treeTransform.matrix);
+			}
+			if(forest){
+				for(const side of [-1,1])for(let row=0;row<forestRows;row++)for(let i=0;i<forestSteps;i++){
+					const t=((i+(rand()-.5)*.35)/forestSteps*TAU+TAU)%TAU;
+					placeTree(t,side,row*forestSteps+i,true);
+				}
+			}else{
+				for(let i=0;i<treeCount;i++){
+					const t=rand()*TAU,side=rand()<.5?-1:1;
+					if(trackId==='coast'&&t<coastEndT&&side>0)continue;
+					placeTree(t,side,i,false);
+				}
 			}
 			treeTrunk.count=trunkCount;treeTrunk.instanceMatrix.needsUpdate=true;
 			for(let i=0;i<treeCrowns.length;i++){treeCrowns[i].count=crownCounts[i];treeCrowns[i].instanceMatrix.needsUpdate=true}
