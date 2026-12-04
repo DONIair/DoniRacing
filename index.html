@@ -671,7 +671,7 @@
 			const steeringInput=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0);
 			for(const{wheelAxis,steeringPivot,front}of wheels){
 				wheelAxis.rotation.x+=state.speed*dt/.43;
-				steeringPivot.rotation.y=front?steeringInput*.35/(1+Math.abs(state.speed)/30):0;
+				steeringPivot.rotation.y=front?-steeringInput*.35/(1+Math.abs(state.speed)/30):0;
 			}
 			const damagePercent=Math.round(state.damage);damageFill.style.width=`${damagePercent}%`;damageFill.style.background=damagePercent>65?'#ff554c':damagePercent>35?'#ffbf3b':'#d7ff32';
 			for(const spark of sparks){
