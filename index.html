@@ -253,7 +253,8 @@
 		const wheels=[];
 		for(const s of [-1,1]){
 			for(const z of [-1.36,1.35]){
-				const wheel=new THREE.Group();wheel.position.set(s*1.22,.55,z);car.add(wheel);wheels.push({wheel,front:z<0});
+				const steeringPivot=new THREE.Group();steeringPivot.position.set(s*1.22,.55,z);car.add(steeringPivot);
+				const wheel=new THREE.Group();steeringPivot.add(wheel);wheels.push({wheel,steeringPivot,front:z<0});
 				const tire=new THREE.Mesh(new THREE.TorusGeometry(.4,.19,16,36),rubber);tire.rotation.y=Math.PI/2;tire.castShadow=true;tire.receiveShadow=true;wheel.add(tire);
 				const sidewall=new THREE.Mesh(new THREE.CylinderGeometry(.39,.39,.32,32),rubber);sidewall.rotation.z=Math.PI/2;wheel.add(sidewall);
 				const rim=new THREE.Mesh(new THREE.CylinderGeometry(.275,.275,.34,32),chrome);rim.rotation.z=Math.PI/2;wheel.add(rim);
@@ -664,7 +665,10 @@
 			}
 			car.position.set(state.x,.02,state.z);car.rotation.y=state.heading;
 			const steeringInput=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0);
-			for(const{wheel,front}of wheels){wheel.rotation.x+=state.speed*dt/.43;if(front)wheel.rotation.y=steeringInput*.35/(1+Math.abs(state.speed)/30)}
+			for(const{wheel,steeringPivot,front}of wheels){
+				wheel.rotation.x+=state.speed*dt/.43;
+				steeringPivot.rotation.y=front?steeringInput*.35/(1+Math.abs(state.speed)/30):0;
+			}
 			const damagePercent=Math.round(state.damage);damageFill.style.width=`${damagePercent}%`;damageFill.style.background=damagePercent>65?'#ff554c':damagePercent>35?'#ffbf3b':'#d7ff32';
 			for(const spark of sparks){
 				if(spark.life<=0)continue;
