@@ -7,13 +7,14 @@ Das Spiel wird vollständig im Browser dargestellt und bietet eine modellierte R
 ## Das Spielerlebnis
 
 - Realistisch wirkende 3D-Rennstrecken mit Fahrbahn, Leitplanken, Randzonen und Streckendekoration
-- Drei Rundstrecken mit unterschiedlichen Herausforderungen:
+- Fünf Rundstrecken mit unterschiedlichen Herausforderungen:
   - **Club-Rundkurs**
   - **Leichtathletik-Oval**
   - **Alpine GP**, **Coastal GP** und **Forest GP** als fiktive Grand-Prix-Strecken
 - Rennen über 3, 5 oder 10 Runden
 - Sichtbare Geschwindigkeits-, Runden- und Zeitwerte
 - Live-Anzeige des Schadens am Fahrzeug
+- Totalschaden bei 100 % führt zum Ausscheiden
 - Platzierungstabelle für alle aktiven Fahrer
 
 ## So wird gefahren
