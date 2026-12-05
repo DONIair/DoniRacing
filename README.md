@@ -1,38 +1,68 @@
-# APEX Racing
+# DoniRacing
 
-Ein browserbasiertes 3D-Grand-Prix-Rennen mit modelliertem Sportwagen, fünf auswählbaren Strecken, Startampel und Multiplayer-Räumen.
+**DoniRacing** ist ein browserbasiertes 3D-Rennspiel im Stil eines modernen Grand-Prix-Rennens. Statt eines klassischen Rennspiel-Menüs steigt man direkt in eine Lobby ein, wählt eine Strecke und tritt solo oder gemeinsam mit anderen Fahrern an.
 
-## Starten
+Das Spiel wird vollständig im Browser dargestellt und bietet eine modellierte Rennwagenansicht, eine dynamische Kamera, Startampeln, Zeitmessung und einen übersichtlichen Rennstand.
 
-Die Seite und die öffentliche Rennliste werden vom Node-Server bereitgestellt. Im Projektordner starten:
+## Das Spielerlebnis
 
-```sh
-npm start
-```
+- Realistisch wirkende 3D-Rennstrecken mit Fahrbahn, Leitplanken, Randzonen und Streckendekoration
+- Drei Rundstrecken mit unterschiedlichen Herausforderungen:
+  - **Club-Rundkurs**
+  - **Leichtathletik-Oval**
+  - **Alpine GP**, **Coastal GP** und **Forest GP** als fiktive Grand-Prix-Strecken
+- Rennen über 3, 5 oder 10 Runden
+- Sichtbare Geschwindigkeits-, Runden- und Zeitwerte
+- Live-Anzeige des Schadens am Fahrzeug
+- Platzierungstabelle für alle aktiven Fahrer
 
-Danach `http://localhost:8000` im Browser öffnen. Für 3D und Multiplayer ist eine Internetverbindung erforderlich. Für öffentliche Rennen muss der Node-Server erreichbar sein; die eigentlichen Rennverbindungen laufen weiterhin über PeerJS.
+## So wird gefahren
 
-Die Tests für den öffentlichen Rennkatalog laufen mit `npm test`.
+Der Wagen reagiert auf Gas, Bremse und Lenkbewegungen. Auf der Strecke lässt sich Tempo gewinnen; wer von der Fahrbahn abkommt, wird langsamer und verliert leichter die Kontrolle. Leitplanken bremsen den Wagen ab, lassen ihn zurückprallen und erzeugen sichtbaren Schaden.
 
-## Online stellen
+- **Pfeiltaste nach oben:** Beschleunigen
+- **Pfeiltaste nach unten:** Bremsen oder rückwärts fahren
+- **Pfeiltaste links/rechts:** Lenken
+- **R:** Wagen hinter der Ziellinie auf die Strecke zurücksetzen
 
-1. Das Projekt zu GitHub pushen.
-2. Bei [Render](https://render.com) mit GitHub anmelden.
-3. Im Render-Dashboard **New → Blueprint** wählen und dieses GitHub-Repository verbinden.
-4. Render erkennt `render.yaml`. **Apply** startet die Bereitstellung.
-5. Nach dem Start die angezeigte `onrender.com`-Adresse teilen. Für öffentliche Rennen müssen alle Spieler dieselbe Adresse verwenden; die GitHub-Pages-Adresse startet den Node-Server nicht.
+Das Zurücksetzen verändert den Rundenstand nicht. Das Rennen wird über Vorwärtsüberquerungen der Start-/Ziellinie gezählt; eine Rückwärtsüberquerung zieht eine Runde ab.
 
-Der kostenlose Render-Dienst kann nach längerer Inaktivität pausieren und beim nächsten Aufruf kurz zum Aufwachen brauchen.
+## Solo und Multiplayer
 
-## Gemeinsam fahren
+### Allein fahren
 
-1. Einen Namen eingeben und **Raum erstellen** wählen.
-2. Den sechsstelligen Raumcode mit den Mitfahrern teilen.
-3. Die anderen öffnen dieselbe Seite, geben den Code ein und wählen **Beitreten**.
-4. Der Ersteller wählt eine Strecke und 3, 5 oder 10 Runden und startet das Rennen. Zur Auswahl stehen ein verlängerter Club-Rundkurs, ein Leichtathletik-Oval sowie die drei verlängerten, fiktiven Formel-1-Strecken Alpine GP, Coastal GP und Forest GP. Die Strecken sind etwa 3 bis 5 km lang. Nach der Startampel fahren alle gleichzeitig; bis zu acht Fahrer können teilnehmen.
+Im Solo-Modus kann jede Strecke in Ruhe erkundet und gefahren werden. Beim Rennstart zählt die ausgewählte Rundenanzahl; am Ende werden die Gesamtzeit und das Zielergebnis angezeigt.
 
-Im Rennraum kann der Host **Öffentliches Rennen** aktivieren. Dann erscheint der Raum im Lobby-Reiter **Laufende Rennen** und kann dort direkt ausgewählt werden. Nicht öffentliche Räume bleiben nur per Einladungscode erreichbar. Verwaiste Einträge laufen automatisch ab.
+### Gemeinsam fahren
 
-Die Mitspieler verbinden sich über PeerJS und den öffentlichen PeerServer. Das Rennen läuft direkt in den Browsern; der Raum-Ersteller verteilt die Fahrzeugpositionen und die gewählte Strecke. **↑** gibt Gas, **↓** bremst und **← / →** lenken. Bei einem Aufprall auf die Leitplanke verliert der Wagen Tempo, prallt ab und nimmt sichtbaren Schaden. **R** setzt das Auto zurück, ohne den Rundenstand zu verändern.
+Bis zu acht Spieler können in einem privaten Rennraum fahren:
 
-Das Rennen startet bei **0/Rundenanzahl**; die erste Vorwärtsüberquerung der Start-/Ziellinie zählt als Runde 1. Jede weitere Vorwärtsüberquerung zählt eine Runde, rückwärts wird eine abgezogen. Checkpoints gibt es nicht. **R** setzt das Auto auf die Strecke hinter die Ziellinie zurück, damit Zurücksetzen keine zusätzlichen Runden ermöglicht. Im Multiplayer erkennt der Rennleiter Zusammenstöße: Das langsamere Auto scheidet aus dem Rennen aus.
+1. Jeder Spieler gibt einen Namen ein.
+2. Der Gastgeber erstellt einen Raum und erhält einen sechsstelligen Code.
+3. Die Mitfahrer treten mit diesem Code bei.
+4. Der Gastgeber wählt Strecke und Rundenanzahl.
+5. Gemeinsam startet das Rennen nach der Startampel.
+
+Verbindungsdetails werden direkt zwischen den Browsern ausgetauscht. Öffentliche Rennen können außerdem in einer Lobby angezeigt werden, damit andere Spieler den Raum finden und beitreten können.
+
+In Multiplayer-Rennen erkennt der Rennleiter Zusammenstöße. Beim Aufeinanderfahren scheidet das langsamere Fahrzeug aus. Durch das Erreichen der Ziellinie gewinnen Fahrer das Rennen, wenn sie die gesamte Rundenanzahl vor ihren Mitstreitern abgeschlossen haben.
+
+## Rennstrecken
+
+Die Strecken sind als geschlossene Strecken mit unterschiedlichen Kurven, Höhenlinien und Umgebungen gestaltet:
+
+| Strecke | Charakter |
+| --- | --- |
+| Club-Rundkurs | Kurzer, übersichtlicher Rundkurs für schnelle Duelle |
+| Leichtathletik-Oval | Breit ausgelegte Linie mit langen Kurven |
+| Alpine GP | Technische Bergstrecke mit engeren Richtungswechseln |
+| Coastal GP | Küstenkulisse mit offenen Teilen und weiten Kurven |
+| Forest GP | Waldstrecke mit dichtem Streckeneindruck und vielen Kurven |
+
+## Technik
+
+- HTML, CSS und JavaScript
+- Three.js für 3D-Grafik, Fahrzeuge, Strecken, Licht und Kamera
+- PeerJS für die Verbindung der Spieler
+- Node.js für die Bereitstellung der Seite und der öffentlichen Rennlobby
+- Server-Sent Events für Live-Aktualisierungen der Lobby
